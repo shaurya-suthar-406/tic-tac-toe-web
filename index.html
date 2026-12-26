@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tic-Tac-Toe</title>
+    <style>
+        /* Reset & Base Styles */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-main: #090d16;
+            --bg-surface: #111827;
+            --bg-cell: #161f33;
+            --bg-cell-hover: #1e2942;
+            --border-subtle: #1f2937;
+            --border-active: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --cyan: #22d3ee;
+            --cyan-glow: rgba(34, 211, 238, 0.45);
+            --coral: #fb7185;
+            --coral-glow: rgba(251, 113, 133, 0.45);
+            --amber: #fbbf24;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 0%, #131c31 0%, var(--bg-main) 65%);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        /* Main Compact App Container */
+        .app-container {
+            width: 100%;
+            max-width: 380px;
+            height: 100dvh;
+            max-height: 760px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        /* Screen Navigation Helpers */
+        .screen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            animation: screenFadeIn 0.22s ease forwards;
+        }
+
+        .screen.hidden {
+            display: none !important;
+        }
+
+        @keyframes screenFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 1. Home / Start Screen (First Slide) */
+        .home-screen {
+            justify-content: center;
+            align-items: center;
+            gap: 28px;
+            padding: 20px 8px;
+            text-align: center;
+        }
+
+        .home-brand {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-pair {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 18px 24px;
+            border-radius: 24px;
+            background: rgba(17, 24, 39, 0.78);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+        }
+
+        .logo-icon.glow-x {
+            filter: drop-shadow(0 0 12px var(--cyan-glow));
+        }
+
+        .logo-icon.glow-o {
+            filter: drop-shadow(0 0 12px var(--coral-glow));
+        }
+
+        .home-title {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(90deg, var(--cyan), #f8fafc, var(--coral));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .home-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            max-width: 240px;
+            line-height: 1.4;
+        }
+
+        .home-menu {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .home-btn {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .home-btn:active {
+            transform: scale(0.97);
+        }
+
+        .home-btn-ai {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(14, 165, 233, 0.32);
+        }
+
+        .home-btn-friend {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            border-color: rgba(251, 113, 133, 0.45);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(244, 63, 94, 0.28);
+        }
+
+        .home-btn-settings {
+            background: rgba(17, 24, 39, 0.9);
+            border-color: var(--border-active);
+            color: var(--text-primary);
+        }
+
+        /* 2. Game Screen Header */
+        .game-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 2px 2px 0;
+        }
+
+        .title {
+            flex: 1;
+            text-align: center;
+            white-space: nowrap;
+            font-size: clamp(1.15rem, 5vw, 1.4rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, var(--cyan), #e2e8f0, var(--coral));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            border: none;
+            box-shadow: none;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* 3. Control Toggle Pills */
+        .controls {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .controls-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .controls-row.single-row {
+            grid-template-columns: 1fr;
+        }
+
+        .controls-row.hidden {
+            display: none;
+        }
+
+        .pill-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: rgba(17, 24, 39, 0.9);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .pill-btn {
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 6px 4px;
+            border-radius: 9px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+        }
+
+        .pill-btn:active {
+            transform: scale(0.95);
+        }
+
+        .pill-btn.active-cyan {
+            background: rgba(34, 211, 238, 0.16);
+            color: var(--cyan);
+            border-color: rgba(34, 211, 238, 0.48);
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.24);
+        }
+
+        .pill-btn.active-coral {
+            background: rgba(251, 113, 133, 0.16);
+            color: var(--coral);
+            border-color: rgba(251, 113, 133, 0.48);
+            box-shadow: 0 0 10px rgba(251, 113, 133, 0.24);
+        }
+
+        .pill-svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        /* 4. Single Horizontal Scoreboard Row */
+        .scoreboard {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .score-card {
+            background: rgba(17, 24, 39, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 6px 4px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .score-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .score-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            line-height: 1.1;
+            color: var(--text-primary);
+        }
+
+        .score-card.x-card .score-value {
+            color: var(--cyan);
+        }
+
+        .score-card.o-card .score-value {
+            color: var(--coral);
+        }
+
+        .score-card.draw-card .score-value {
+            color: var(--amber);
+        }
+
+        /* Turn / Result Status */
+        .status-bar {
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .status-bar .status-svg {
+            width: 14px;
+            height: 14px;
+            display: inline-flex;
+        }
+
+        .text-cyan { color: var(--cyan); }
+        .text-coral { color: var(--coral); }
+        .text-amber { color: var(--amber); }
+
+        /* 5. 3x3 Game Board */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 280px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+
+        .board-grid {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .cell {
+            background: var(--bg-cell);
+            border: 1px solid #24324d;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 10px rgba(0, 0, 0, 0.35);
+            transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+        }
+
+        .cell:not(.taken):active {
+            transform: scale(0.94);
+            background: var(--bg-cell-hover);
+        }
+
+        .cell.taken {
+            cursor: default;
+        }
+
+        .cell.win-cell-x {
+            border-color: var(--cyan);
+            background: rgba(34, 211, 238, 0.12);
+            box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+        }
+
+        .cell.win-cell-o {
+            border-color: var(--coral);
+            background: rgba(251, 113, 133, 0.12);
+            box-shadow: 0 0 16px rgba(251, 113, 133, 0.25);
+        }
+
+        .mark-wrap {
+            width: 58%;
+            height: 58%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .mark-wrap.glow-x {
+            filter: drop-shadow(0 0 8px var(--cyan-glow));
+        }
+
+        .mark-wrap.glow-o {
+            filter: drop-shadow(0 0 8px var(--coral-glow));
+        }
+
+        .cell.mark-vanish-warn .mark-wrap {
+            animation: vanishWarn 1s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.35); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes vanishWarn {
+            0%, 100% { opacity: 0.3; transform: scale(0.88); }
+            50% { opacity: 0.7; transform: scale(0.96); }
+        }
+
+        /* Winning SVG Laser Line Overlay */
+        .win-line-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .win-line-svg.hidden {
+            display: none;
+        }
+
+        .win-line {
+            stroke-dasharray: var(--line-len, 140);
+            stroke-dashoffset: var(--line-len, 140);
+            animation: drawLine 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* 6. Bottom Action Buttons */
+        .actions {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding-bottom: 4px;
+        }
+
+        .action-btn {
+            border: 1px solid var(--border-active);
+            border-radius: 12px;
+            padding: 11px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            border-color: var(--border-subtle);
+        }
+
+        /* Settings Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 15, 0.78);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+            animation: screenFadeIn 0.16s ease forwards;
+        }
+
+        .modal-backdrop.hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 320px;
+            background: #111827;
+            border: 1px solid #2b3a55;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(22, 31, 51, 0.85);
+            border: 1px solid var(--border-subtle);
+            gap: 12px;
+        }
+
+        .setting-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .setting-name {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .setting-desc {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #263248;
+            border: 1px solid #3d4f6e;
+            border-radius: 999px;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .slider::before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #cbd5e1;
+            border-radius: 50%;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+        }
+
+        .switch input:checked + .slider {
+            background-color: rgba(34, 211, 238, 0.25);
+            border-color: var(--cyan);
+        }
+
+        .switch input:checked + .slider::before {
+            transform: translateX(20px);
+            background-color: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan-glow);
+        }
+
+        .modal-done-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        .modal-done-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+    <main class="app-container">
+        <!-- HOME / START SCREEN (First Slide) -->
+        <section id="homeScreen" class="screen home-screen" aria-label="Home Screen">
+            <div class="home-brand">
+                <div class="logo-pair" aria-hidden="true">
+                    <svg class="logo-icon glow-x" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round">
+                        <line x1="4.5" y1="4.5" x2="19.5" y2="19.5"></line>
+                        <line x1="19.5" y1="4.5" x2="4.5" y2="19.5"></line>
+                    </svg>
+                    <svg class="logo-icon glow-o" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="3.2">
+                        <circle cx="12" cy="12" r="8"></circle>
+                    </svg>
+                </div>
+                <h1 class="home-title">Tic-Tac-Toe</h1>
+                <p class="home-subtitle">Pick a mode to start playing</p>
+            </div>
+
+            <div class="home-menu">
+                <button id="homePlayAiBtn" class="home-btn home-btn-ai" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                        <circle cx="12" cy="5" r="2"></circle>
+                        <path d="M12 7v4"></path>
+                        <line x1="8" y1="16" x2="8" y2="16.01"></line>
+                        <line x1="16" y1="16" x2="16" y2="16.01"></line>
+                    </svg>
+                    Play vs AI
+                </button>
+                <button id="homePlayFriendBtn" class="home-btn home-btn-friend" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    Play vs Friend
+                </button>
+                <button id="homeSettingsBtn" class="home-btn home-btn-settings" type="button">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"></path>
+                    </svg>
+                    Settings
+                </button>
+            </div>
+        </section>
+
+        <!-- GAME SCREEN -->
+        <section id="gameScreen" class="screen hidden" aria-label="Game Screen">
+            <!-- Header -->
+            <header class="game-header">
+                <button id="backHomeBtn" class="icon-btn" type="button" aria-label="Back to Home" title="Home">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                </button>
+                <h2 class="title">Tic-Tac-Toe</h2>
+                <button id="gameSettingsBtn" class="icon-btn" type="button" aria-label="Open Settings" title="Settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"></path>
+                    </svg>
+                </button>
+            </header>
+
+            <!-- Context-Aware Controls -->
+            <section class="controls">
+                <!-- Row 1: Rules Mode (always visible) -->
+                <div class="controls-row single-row">
+                    <div class="pill-group" role="group" aria-label="Rules Mode">
+                        <button id="ruleClassicBtn" class="pill-btn" type="button">Classic</button>
+                        <button id="ruleInfiniteBtn" class="pill-btn" type="button">Infinite</button>
+                    </div>
+                </div>
+
+                <!-- Row 2: AI Options (Difficulty & SVG-only Symbol - shown only in vs AI mode) -->
+                <div id="aiOptionsRow" class="controls-row">
+                    <div class="pill-group" role="group" aria-label="AI Difficulty">
+                        <button id="diffEasyBtn" class="pill-btn" type="button">Easy</button>
+                        <button id="diffSmartBtn" class="pill-btn" type="button">Smart</button>
+                    </div>
+                    <div class="pill-group" role="group" aria-label="Your Symbol">
+                        <button id="symXBtn" class="pill-btn" type="button" aria-label="Play as Cross">
+                            <svg class="pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+                                <line x1="5" y1="5" x2="19" y2="19"></line>
+                                <line x1="19" y1="5" x2="5" y2="19"></line>
+                            </svg>
+                        </button>
+                        <button id="symOBtn" class="pill-btn" type="button" aria-label="Play as Circle">
+                            <svg class="pill-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2">
+                                <circle cx="12" cy="12" r="8"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Single Horizontal Scoreboard Row -->
+            <section class="scoreboard" aria-label="Scoreboard">
+                <div class="score-card x-card">
+                    <span id="labelX" class="score-label">You</span>
+                    <span id="scoreX" class="score-value">0</span>
+                </div>
+                <div class="score-card draw-card">
+                    <span class="score-label">Draws</span>
+                    <span id="scoreDraw" class="score-value">0</span>
+                </div>
+                <div class="score-card o-card">
+                    <span id="labelO" class="score-label">AI</span>
+                    <span id="scoreO" class="score-value">0</span>
+                </div>
+            </section>
+
+            <!-- Turn / Result Status -->
+            <div id="statusBar" class="status-bar" aria-live="polite"></div>
+
+            <!-- 3x3 Board + Dynamic Winning Laser Line SVG Overlay -->
+            <section class="board-wrapper">
+                <div id="boardGrid" class="board-grid">
+                    <button class="cell" type="button" data-index="0" aria-label="Cell 1"></button>
+                    <button class="cell" type="button" data-index="1" aria-label="Cell 2"></button>
+                    <button class="cell" type="button" data-index="2" aria-label="Cell 3"></button>
+                    <button class="cell" type="button" data-index="3" aria-label="Cell 4"></button>
+                    <button class="cell" type="button" data-index="4" aria-label="Cell 5"></button>
+                    <button class="cell" type="button" data-index="5" aria-label="Cell 6"></button>
+                    <button class="cell" type="button" data-index="6" aria-label="Cell 7"></button>
+                    <button class="cell" type="button" data-index="7" aria-label="Cell 8"></button>
+                    <button class="cell" type="button" data-index="8" aria-label="Cell 9"></button>
+                </div>
+                <svg id="winLineSvg" class="win-line-svg hidden" viewBox="0 0 100 100" aria-hidden="true">
+                    <line id="winLineA" x1="0" y1="0" x2="0" y2="0" stroke-width="4.5" stroke-linecap="round"></line>
+                    <line id="winLineB" x1="0" y1="0" x2="0" y2="0" stroke-width="4.5" stroke-linecap="round" style="display: none;"></line>
+                </svg>
+            </section>
+
+            <!-- Bottom Action Buttons -->
+            <footer class="actions">
+                <button id="newRoundBtn" class="action-btn btn-primary" type="button">New Round</button>
+                <button id="resetScoreBtn" class="action-btn btn-secondary" type="button">Reset Score</button>
+            </footer>
+        </section>
+    </main>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="settingsModalTitle" class="modal-title">Settings</h2>
+                <button id="settingsCloseXBtn" class="icon-btn" type="button" aria-label="Close Settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <span class="setting-name">Sound Effects</span>
+                    <span class="setting-desc">Tap, win, loss & draw audio</span>
+                </div>
+                <label class="switch" aria-label="Toggle Sound Effects">
+                    <input id="soundToggleInput" type="checkbox" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <span class="setting-name">Haptic Feedback</span>
+                    <span class="setting-desc">Vibration on taps & results</span>
+                </div>
+                <label class="switch" aria-label="Toggle Haptic Feedback">
+                    <input id="hapticToggleInput" type="checkbox" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <button id="settingsDoneBtn" class="modal-done-btn" type="button">Done</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // Winning combinations
+            const WIN_LINES = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // cols
+                [0, 4, 8], [2, 4, 6]             // diagonals
+            ];
+
+            // Center coordinates for SVG laser line (viewBox 0 0 100 100)
+            const CELL_CENTERS = [
+                { x: 16.66, y: 16.66 }, { x: 50, y: 16.66 }, { x: 83.33, y: 16.66 },
+                { x: 16.66, y: 50 },    { x: 50, y: 50 },    { x: 83.33, y: 50 },
+                { x: 16.66, y: 83.33 }, { x: 50, y: 83.33 }, { x: 83.33, y: 83.33 }
+            ];
+
+            // DOM Elements
+            const homeScreen = document.getElementById('homeScreen');
+            const gameScreen = document.getElementById('gameScreen');
+            const homePlayAiBtn = document.getElementById('homePlayAiBtn');
+            const homePlayFriendBtn = document.getElementById('homePlayFriendBtn');
+            const homeSettingsBtn = document.getElementById('homeSettingsBtn');
+            const backHomeBtn = document.getElementById('backHomeBtn');
+            const gameSettingsBtn = document.getElementById('gameSettingsBtn');
+
+            const settingsModal = document.getElementById('settingsModal');
+            const settingsCloseXBtn = document.getElementById('settingsCloseXBtn');
+            const settingsDoneBtn = document.getElementById('settingsDoneBtn');
+            const soundToggleInput = document.getElementById('soundToggleInput');
+            const hapticToggleInput = document.getElementById('hapticToggleInput');
+
+            const cells = Array.from(document.querySelectorAll('.cell'));
+
+            const ruleClassicBtn = document.getElementById('ruleClassicBtn');
+            const ruleInfiniteBtn = document.getElementById('ruleInfiniteBtn');
+            const aiOptionsRow = document.getElementById('aiOptionsRow');
+            const diffEasyBtn = document.getElementById('diffEasyBtn');
+            const diffSmartBtn = document.getElementById('diffSmartBtn');
+            const symXBtn = document.getElementById('symXBtn');
+            const symOBtn = document.getElementById('symOBtn');
+
+            const labelX = document.getElementById('labelX');
+            const labelO = document.getElementById('labelO');
+            const scoreXEl = document.getElementById('scoreX');
+            const scoreDrawEl = document.getElementById('scoreDraw');
+            const scoreOEl = document.getElementById('scoreO');
+            const statusBar = document.getElementById('statusBar');
+
+            const winLineSvg = document.getElementById('winLineSvg');
+            const winLineA = document.getElementById('winLineA');
+            const winLineB = document.getElementById('winLineB');
+
+            const newRoundBtn = document.getElementById('newRoundBtn');
+            const resetScoreBtn = document.getElementById('resetScoreBtn');
+
+            // Game State
+            let board = Array(9).fill(null);
+            let moveQueues = { X: [], O: [] }; // For Infinite mode
+            let currentPlayer = 'X';
+            let lastMoveIndex = null;
+            let gameActive = true;
+            let gameMode = 'AI';        // 'AI' | 'FRIEND'
+            let gameRule = 'CLASSIC';   // 'CLASSIC' | 'INFINITE'
+            let aiDifficulty = 'SMART'; // 'EASY' | 'SMART'
+            let humanSymbol = 'X';      // 'X' | 'O'
+            let scores = { X: 0, O: 0, draw: 0 };
+            let aiTimer = null;
+            let autoClearTimer = null;
+            let soundEnabled = true;
+            let hapticEnabled = true;
+            let audioCtx = null;
+
+            // Load persisted settings from localStorage
+            const STORAGE_SOUND_KEY = 'ttt_sound_enabled';
+            const STORAGE_HAPTIC_KEY = 'ttt_haptic_enabled';
+            try {
+                const savedSound = localStorage.getItem(STORAGE_SOUND_KEY);
+                const savedHaptic = localStorage.getItem(STORAGE_HAPTIC_KEY);
+                if (savedSound !== null) soundEnabled = savedSound === 'true';
+                if (savedHaptic !== null) hapticEnabled = savedHaptic === 'true';
+            } catch (err) {
+                // Safely ignore storage errors
+            }
+            soundToggleInput.checked = soundEnabled;
+            hapticToggleInput.checked = hapticEnabled;
+
+            function saveSettings() {
+                try {
+                    localStorage.setItem(STORAGE_SOUND_KEY, String(soundEnabled));
+                    localStorage.setItem(STORAGE_HAPTIC_KEY, String(hapticEnabled));
+                } catch (err) {
+                    // Safely ignore storage errors
+                }
+            }
+
+            function clearPendingTimers() {
+                if (aiTimer) {
+                    clearTimeout(aiTimer);
+                    aiTimer = null;
+                }
+                if (autoClearTimer) {
+                    clearTimeout(autoClearTimer);
+                    autoClearTimer = null;
+                }
+            }
+
+            // Screen & Modal Navigation
+            function showGameScreen(mode) {
+                triggerHaptic(12);
+                gameMode = mode;
+                scores = { X: 0, O: 0, draw: 0 };
+                homeScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                startNewRound();
+            }
+
+            function showHomeScreen() {
+                triggerHaptic(12);
+                clearPendingTimers();
+                gameScreen.classList.add('hidden');
+                homeScreen.classList.remove('hidden');
+            }
+
+            function openSettingsModal() {
+                triggerHaptic(12);
+                soundToggleInput.checked = soundEnabled;
+                hapticToggleInput.checked = hapticEnabled;
+                settingsModal.classList.remove('hidden');
+            }
+
+            function closeSettingsModal() {
+                triggerHaptic(12);
+                settingsModal.classList.add('hidden');
+            }
+
+            // Symmetrical Geometric SVG Generators
+            function getCrossSvg(extraClass = '') {
+                return `<svg class="${extraClass}" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linecap="round">
+                    <line x1="4.5" y1="4.5" x2="19.5" y2="19.5"></line>
+                    <line x1="19.5" y1="4.5" x2="4.5" y2="19.5"></line>
+                </svg>`;
+            }
+
+            function getCircleSvg(extraClass = '') {
+                return `<svg class="${extraClass}" width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="3.2">
+                    <circle cx="12" cy="12" r="8"></circle>
+                </svg>`;
+            }
+
+            function getSymbolSvg(sym, extraClass = '') {
+                return sym === 'X' ? getCrossSvg(extraClass) : getCircleSvg(extraClass);
+            }
+
+            // Safe Haptic Feedback
+            function triggerHaptic(pattern) {
+                if (!hapticEnabled) return;
+                try {
+                    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                        navigator.vibrate(pattern);
+                    }
+                } catch (err) {
+                    // Safely ignore if unsupported
+                }
+            }
+
+            // Safe Web Audio API Sound Effects
+            function playSound(type) {
+                if (!soundEnabled) return;
+                try {
+                    if (!audioCtx) {
+                        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioContextClass) return;
+                        audioCtx = new AudioContextClass();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    if (type === 'X') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(520, now);
+                        osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                        osc.start(now);
+                        osc.stop(now + 0.1);
+                    } else if (type === 'O') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(420, now);
+                        osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                        osc.start(now);
+                        osc.stop(now + 0.1);
+                    } else if (type === 'WIN') {
+                        const notes = [523.25, 659.25, 783.99];
+                        notes.forEach((freq, idx) => {
+                            const o = audioCtx.createOscillator();
+                            const g = audioCtx.createGain();
+                            o.connect(g);
+                            g.connect(audioCtx.destination);
+                            o.type = 'sine';
+                            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+                            g.gain.setValueAtTime(0.12, now + idx * 0.09);
+                            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+                            o.start(now + idx * 0.09);
+                            o.stop(now + idx * 0.09 + 0.26);
+                        });
+                    } else if (type === 'LOSE') {
+                        const notes = [330, 261.63];
+                        notes.forEach((freq, idx) => {
+                            const o = audioCtx.createOscillator();
+                            const g = audioCtx.createGain();
+                            o.connect(g);
+                            g.connect(audioCtx.destination);
+                            o.type = 'sawtooth';
+                            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                            g.gain.setValueAtTime(0.07, now + idx * 0.12);
+                            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.22);
+                            o.start(now + idx * 0.12);
+                            o.stop(now + idx * 0.12 + 0.24);
+                        });
+                    } else if (type === 'DRAW') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(300, now);
+                        osc.frequency.linearRampToValueAtTime(260, now + 0.18);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                        osc.start(now);
+                        osc.stop(now + 0.21);
+                    }
+                } catch (err) {
+                    // Safely ignore audio errors
+                }
+            }
+
+            // UI Rendering Helpers
+            function renderControls() {
+                ruleClassicBtn.classList.toggle('active-cyan', gameRule === 'CLASSIC');
+                ruleInfiniteBtn.classList.toggle('active-coral', gameRule === 'INFINITE');
+
+                aiOptionsRow.classList.toggle('hidden', gameMode !== 'AI');
+
+                diffEasyBtn.classList.toggle('active-cyan', aiDifficulty === 'EASY');
+                diffSmartBtn.classList.toggle('active-coral', aiDifficulty === 'SMART');
+
+                symXBtn.classList.toggle('active-cyan', humanSymbol === 'X');
+                symOBtn.classList.toggle('active-coral', humanSymbol === 'O');
+            }
+
+            function renderScoreboard() {
+                if (gameMode === 'AI') {
+                    if (humanSymbol === 'X') {
+                        labelX.textContent = 'You';
+                        labelO.textContent = 'AI';
+                    } else {
+                        labelX.textContent = 'AI';
+                        labelO.textContent = 'You';
+                    }
+                } else {
+                    labelX.textContent = 'P1';
+                    labelO.textContent = 'P2';
+                }
+                scoreXEl.textContent = String(scores.X);
+                scoreDrawEl.textContent = String(scores.draw);
+                scoreOEl.textContent = String(scores.O);
+            }
+
+            function showTurnStatus() {
+                const colorClass = currentPlayer === 'X' ? 'text-cyan' : 'text-coral';
+                const svgIcon = `<span class="status-svg">${getSymbolSvg(currentPlayer)}</span>`;
+                if (gameMode === 'AI') {
+                    if (currentPlayer === humanSymbol) {
+                        statusBar.innerHTML = `${svgIcon}<span class="${colorClass}">Your Turn</span>`;
+                    } else {
+                        statusBar.innerHTML = `${svgIcon}<span class="${colorClass}">AI Thinking...</span>`;
+                    }
+                } else {
+                    const pName = currentPlayer === 'X' ? 'Player 1 Turn' : 'Player 2 Turn';
+                    statusBar.innerHTML = `${svgIcon}<span class="${colorClass}">${pName}</span>`;
+                }
+            }
+
+            function updateVanishWarnings() {
+                cells.forEach(c => c.classList.remove('mark-vanish-warn'));
+                if (gameRule === 'INFINITE' && gameActive) {
+                    const q = moveQueues[currentPlayer];
+                    if (q.length >= 3) {
+                        const oldestIdx = q[0];
+                        if (cells[oldestIdx]) {
+                            cells[oldestIdx].classList.add('mark-vanish-warn');
+                        }
+                    }
+                }
+            }
+
+            // Dynamic Origin-Based Winning Laser Line
+            function animateLineSegment(lineEl, start, end, strokeColor, glow) {
+                const len = Math.hypot(end.x - start.x, end.y - start.y);
+                lineEl.setAttribute('x1', start.x);
+                lineEl.setAttribute('y1', start.y);
+                lineEl.setAttribute('x2', end.x);
+                lineEl.setAttribute('y2', end.y);
+                lineEl.setAttribute('stroke', strokeColor);
+                lineEl.style.filter = `drop-shadow(0 0 6px ${glow})`;
+                lineEl.style.setProperty('--line-len', `${len}`);
+                lineEl.style.display = 'block';
+                lineEl.classList.remove('win-line');
+            }
+
+            function drawWinningLine(line, winner, originIndex) {
+                const [a, b, c] = line;
+                const strokeColor = winner === 'X' ? '#22d3ee' : '#fb7185';
+                const glow = winner === 'X' ? 'rgba(34,211,238,0.85)' : 'rgba(251,113,133,0.85)';
+
+                winLineA.style.display = 'none';
+                winLineB.style.display = 'none';
+                winLineA.classList.remove('win-line');
+                winLineB.classList.remove('win-line');
+
+                if (originIndex === b) {
+                    // Center winning move: expand outward simultaneously from b to a and b to c
+                    animateLineSegment(winLineA, CELL_CENTERS[b], CELL_CENTERS[a], strokeColor, glow);
+                    animateLineSegment(winLineB, CELL_CENTERS[b], CELL_CENTERS[c], strokeColor, glow);
+                } else if (originIndex === c) {
+                    // End move c: draw single line from c to a
+                    animateLineSegment(winLineA, CELL_CENTERS[c], CELL_CENTERS[a], strokeColor, glow);
+                } else {
+                    // End move a (or fallback): draw single line from a to c
+                    animateLineSegment(winLineA, CELL_CENTERS[a], CELL_CENTERS[c], strokeColor, glow);
+                }
+
+                winLineSvg.classList.remove('hidden');
+                void winLineSvg.getBoundingClientRect(); // force reflow to restart animation
+                if (winLineA.style.display !== 'none') winLineA.classList.add('win-line');
+                if (winLineB.style.display !== 'none') winLineB.classList.add('win-line');
+            }
+
+            function hideWinningLine() {
+                winLineSvg.classList.add('hidden');
+                winLineA.classList.remove('win-line');
+                winLineB.classList.remove('win-line');
+                winLineA.style.display = 'none';
+                winLineB.style.display = 'none';
+            }
+
+            // Core Game Logic
+            function checkWinner(state) {
+                for (const line of WIN_LINES) {
+                    const [a, b, c] = line;
+                    if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+                        return { winner: state[a], line };
+                    }
+                }
+                if (gameRule === 'CLASSIC' && state.every(cell => cell !== null)) {
+                    return { winner: 'DRAW', line: null };
+                }
+                return null;
+            }
+
+            function makeMove(index, player) {
+                if (!gameActive || board[index] !== null) return;
+
+                // Infinite Mode: remove oldest mark if player already has 3
+                if (gameRule === 'INFINITE') {
+                    const q = moveQueues[player];
+                    if (q.length >= 3) {
+                        const removeIdx = q.shift();
+                        board[removeIdx] = null;
+                        cells[removeIdx].innerHTML = '';
+                        cells[removeIdx].classList.remove('taken', 'mark-vanish-warn');
+                    }
+                    q.push(index);
+                }
+
+                board[index] = player;
+                lastMoveIndex = index;
+                const cell = cells[index];
+                cell.classList.add('taken');
+                const glowClass = player === 'X' ? 'glow-x' : 'glow-o';
+                cell.innerHTML = `<span class="mark-wrap ${glowClass}">${getSymbolSvg(player)}</span>`;
+
+                playSound(player);
+                triggerHaptic(12);
+
+                const result = checkWinner(board);
+                if (result) {
+                    gameActive = false;
+                    cells.forEach(c => c.classList.remove('mark-vanish-warn'));
+
+                    if (result.winner === 'DRAW') {
+                        scores.draw++;
+                        renderScoreboard();
+                        statusBar.innerHTML = `<span class="text-amber">Draw! Clearing board...</span>`;
+                        playSound('DRAW');
+                        triggerHaptic([30, 30, 30]);
+
+                        if (gameRule === 'CLASSIC') {
+                            if (autoClearTimer) clearTimeout(autoClearTimer);
+                            autoClearTimer = setTimeout(() => {
+                                autoClearTimer = null;
+                                startNewRound();
+                            }, 1200);
+                        }
+                    } else {
+                        scores[result.winner]++;
+                        renderScoreboard();
+
+                        const winClass = result.winner === 'X' ? 'win-cell-x' : 'win-cell-o';
+                        result.line.forEach(i => cells[i].classList.add(winClass));
+                        drawWinningLine(result.line, result.winner, lastMoveIndex);
+
+                        const colorClass = result.winner === 'X' ? 'text-cyan' : 'text-coral';
+                        const svgIcon = `<span class="status-svg">${getSymbolSvg(result.winner)}</span>`;
+
+                        if (gameMode === 'AI') {
+                            if (result.winner === humanSymbol) {
+                                statusBar.innerHTML = `${svgIcon}<span class="${colorClass}">You Win!</span>`;
+                                playSound('WIN');
+                                triggerHaptic([45, 40, 80]);
+                            } else {
+                                statusBar.innerHTML = `${svgIcon}<span class="${colorClass}">AI Wins!</span>`;
+                                playSound('LOSE');
+                                triggerHaptic([90, 40, 90]);
+                            }
+                        } else {
+                            const winnerName = result.winner === 'X' ? 'Player 1' : 'Player 2';
+                            statusBar.innerHTML = `${svgIcon}<span class="${colorClass}">${winnerName} Wins!</span>`;
+                            playSound('WIN');
+                            triggerHaptic([45, 40, 80]);
+                        }
+
+                        // Auto-clear after ~1.8s on Win/Lose so the winning laser line finishes clearly
+                        if (autoClearTimer) clearTimeout(autoClearTimer);
+                        autoClearTimer = setTimeout(() => {
+                            autoClearTimer = null;
+                            startNewRound();
+                        }, 1800);
+                    }
+                    return;
+                }
+
+                // Switch Turn
+                currentPlayer = player === 'X' ? 'O' : 'X';
+                showTurnStatus();
+                updateVanishWarnings();
+            }
+
+            // Minimax Algorithm (Classic Smart AI)
+            function minimax(state, depth, isMaximizing, aiSym, huSym) {
+                const res = checkWinner(state);
+                if (res) {
+                    if (res.winner === aiSym) return 10 - depth;
+                    if (res.winner === huSym) return depth - 10;
+                    return 0;
+                }
+
+                if (isMaximizing) {
+                    let bestScore = -Infinity;
+                    for (let i = 0; i < 9; i++) {
+                        if (state[i] === null) {
+                            state[i] = aiSym;
+                            const s = minimax(state, depth + 1, false, aiSym, huSym);
+                            state[i] = null;
+                            if (s > bestScore) bestScore = s;
+                        }
+                    }
+                    return bestScore;
+                } else {
+                    let bestScore = Infinity;
+                    for (let i = 0; i < 9; i++) {
+                        if (state[i] === null) {
+                            state[i] = huSym;
+                            const s = minimax(state, depth + 1, true, aiSym, huSym);
+                            state[i] = null;
+                            if (s < bestScore) bestScore = s;
+                        }
+                    }
+                    return bestScore;
+                }
+            }
+
+            function simulateInfiniteWin(simBoard, queue, moveIdx, sym) {
+                const temp = simBoard.slice();
+                if (queue.length >= 3) {
+                    temp[queue[0]] = null;
+                }
+                temp[moveIdx] = sym;
+                return WIN_LINES.some(([a, b, c]) => temp[a] === sym && temp[b] === sym && temp[c] === sym);
+            }
+
+            function pickAiMove(aiSym, huSym) {
+                const empty = [];
+                for (let i = 0; i < 9; i++) {
+                    if (board[i] === null) empty.push(i);
+                }
+                if (empty.length === 0) return null;
+
+                if (aiDifficulty === 'EASY') {
+                    return empty[Math.floor(Math.random() * empty.length)];
+                }
+
+                if (gameRule === 'INFINITE') {
+                    for (const idx of empty) {
+                        if (simulateInfiniteWin(board, moveQueues[aiSym], idx, aiSym)) return idx;
+                    }
+                    for (const idx of empty) {
+                        if (simulateInfiniteWin(board, moveQueues[huSym], idx, huSym)) return idx;
+                    }
+                    if (board[4] === null) return 4;
+                    const corners = [0, 2, 6, 8].filter(i => board[i] === null);
+                    if (corners.length > 0) return corners[Math.floor(Math.random() * corners.length)];
+                    return empty[Math.floor(Math.random() * empty.length)];
+                }
+
+                if (empty.length === 9) {
+                    const openers = [0, 2, 4, 6, 8];
+                    return openers[Math.floor(Math.random() * openers.length)];
+                }
+
+                let bestScore = -Infinity;
+                let bestMove = empty[0];
+                for (const idx of empty) {
+                    board[idx] = aiSym;
+                    const s = minimax(board, 0, false, aiSym, huSym);
+                    board[idx] = null;
+                    if (s > bestScore) {
+                        bestScore = s;
+                        bestMove = idx;
+                    }
+                }
+                return bestMove;
+            }
+
+            function scheduleAiMove() {
+                if (!gameActive || gameMode !== 'AI') return;
+                const aiSym = humanSymbol === 'X' ? 'O' : 'X';
+                if (currentPlayer !== aiSym) return;
+
+                if (aiTimer) clearTimeout(aiTimer);
+                aiTimer = setTimeout(() => {
+                    if (!gameActive) return;
+                    const move = pickAiMove(aiSym, humanSymbol);
+                    if (move !== null) {
+                        makeMove(move, aiSym);
+                    }
+                }, 380);
+            }
+
+            function onCellClick(e) {
+                const index = Number(e.currentTarget.dataset.index);
+                if (!gameActive || board[index] !== null) return;
+
+                if (gameMode === 'AI') {
+                    if (currentPlayer !== humanSymbol) return;
+                    makeMove(index, humanSymbol);
+                    if (gameActive) {
+                        scheduleAiMove();
+                    }
+                } else {
+                    makeMove(index, currentPlayer);
+                }
+            }
+
+            function startNewRound() {
+                clearPendingTimers();
+                board = Array(9).fill(null);
+                moveQueues = { X: [], O: [] };
+                currentPlayer = 'X';
+                lastMoveIndex = null;
+                gameActive = true;
+
+                hideWinningLine();
+                cells.forEach(cell => {
+                    cell.innerHTML = '';
+                    cell.classList.remove('taken', 'win-cell-x', 'win-cell-o', 'mark-vanish-warn');
+                });
+
+                renderControls();
+                renderScoreboard();
+                showTurnStatus();
+
+                if (gameMode === 'AI' && humanSymbol === 'O') {
+                    scheduleAiMove();
+                }
+            }
+
+            // Event Listeners
+            homePlayAiBtn.addEventListener('click', () => showGameScreen('AI'));
+            homePlayFriendBtn.addEventListener('click', () => showGameScreen('FRIEND'));
+            homeSettingsBtn.addEventListener('click', openSettingsModal);
+            backHomeBtn.addEventListener('click', showHomeScreen);
+            gameSettingsBtn.addEventListener('click', openSettingsModal);
+
+            settingsCloseXBtn.addEventListener('click', closeSettingsModal);
+            settingsDoneBtn.addEventListener('click', closeSettingsModal);
+            settingsModal.addEventListener('click', (e) => {
+                if (e.target === settingsModal) {
+                    closeSettingsModal();
+                }
+            });
+
+            soundToggleInput.addEventListener('change', () => {
+                soundEnabled = soundToggleInput.checked;
+                saveSettings();
+                if (soundEnabled) playSound('X');
+            });
+
+            hapticToggleInput.addEventListener('change', () => {
+                hapticEnabled = hapticToggleInput.checked;
+                saveSettings();
+                if (hapticEnabled) triggerHaptic(12);
+            });
+
+            cells.forEach(cell => cell.addEventListener('click', onCellClick));
+
+            ruleClassicBtn.addEventListener('click', () => {
+                if (gameRule === 'CLASSIC') return;
+                triggerHaptic(12);
+                gameRule = 'CLASSIC';
+                startNewRound();
+            });
+
+            ruleInfiniteBtn.addEventListener('click', () => {
+                if (gameRule === 'INFINITE') return;
+                triggerHaptic(12);
+                gameRule = 'INFINITE';
+                startNewRound();
+            });
+
+            diffEasyBtn.addEventListener('click', () => {
+                if (aiDifficulty === 'EASY') return;
+                triggerHaptic(12);
+                aiDifficulty = 'EASY';
+                startNewRound();
+            });
+
+            diffSmartBtn.addEventListener('click', () => {
+                if (aiDifficulty === 'SMART') return;
+                triggerHaptic(12);
+                aiDifficulty = 'SMART';
+                startNewRound();
+            });
+
+            symXBtn.addEventListener('click', () => {
+                if (humanSymbol === 'X') return;
+                triggerHaptic(12);
+                humanSymbol = 'X';
+                startNewRound();
+            });
+
+            symOBtn.addEventListener('click', () => {
+                if (humanSymbol === 'O') return;
+                triggerHaptic(12);
+                humanSymbol = 'O';
+                startNewRound();
+            });
+
+            newRoundBtn.addEventListener('click', () => {
+                triggerHaptic(12);
+                startNewRound();
+            });
+
+            resetScoreBtn.addEventListener('click', () => {
+                triggerHaptic(12);
+                scores = { X: 0, O: 0, draw: 0 };
+                startNewRound();
+            });
+
+            // Initialize
+            startNewRound();
+        })();
+    </script>
+</body>
+</html>
